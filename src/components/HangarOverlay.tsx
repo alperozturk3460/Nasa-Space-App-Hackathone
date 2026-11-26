@@ -34,8 +34,20 @@ import {
   WORLDS,
   WorldId,
 } from '../data/missionData';
+import {
+  AppLang,
+  CRAFT_CLASS_NAMES_TR,
+  ENGINE_NAMES_TR,
+  FUEL_NAMES_TR,
+  getWorldName,
+  MINXSS_TR,
+  POWER_NAMES_TR,
+  SHIELD_TR,
+  translateAdvisory,
+} from '../utils/i18n';
 
 interface HangarOverlayProps {
+  lang: AppLang;
   scenarioId: MissionScenarioId;
   targetWorldId: WorldId;
   config: HangarConfig;
@@ -342,6 +354,7 @@ function PowerVisualSvg({ id, disabled }: { id: PowerSourceId; disabled?: boolea
 type HangarSubMenu = 'engine' | 'fuel' | 'minxss' | 'shield' | null;
 
 export function HangarOverlay({
+  lang,
   scenarioId,
   targetWorldId,
   config,
@@ -356,8 +369,10 @@ export function HangarOverlay({
   onToggleTurntable,
   onProceedToLaunch,
 }: HangarOverlayProps) {
+  const isTr = lang === 'tr';
   const isL1Scenario = scenarioId === 'solar_storm_l1' || targetWorldId === 'l1';
   const world = WORLDS[isL1Scenario ? 'l1' : targetWorldId];
+  const worldName = getWorldName(world, isTr);
   const primaryAdvisory = stats.advisories[0];
   const overMass = stats.remainingMassKg < 0;
   const overBudget = stats.remainingBudgetM < 0;
@@ -388,11 +403,17 @@ export function HangarOverlay({
       <div className="pointer-events-auto absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
         <div className="bg-[#080d1a]/95 border border-slate-800 rounded-lg px-3 py-1.5 text-xs">
           <span className="font-display font-semibold text-cyan-300">
-            {isL1Scenario ? 'L1 Deep-Space Integration Bay' : 'Cleanroom Bay 04'}
+            {isL1Scenario
+              ? isTr
+                ? 'L1 Derin Uzay Entegrasyon Hangarı'
+                : 'L1 Deep-Space Integration Bay'
+              : isTr
+              ? 'Temiz Oda Hangar 04'
+              : 'Cleanroom Bay 04'}
           </span>
           <span className="mx-2 text-slate-600">·</span>
           <span className="text-slate-300">
-            Target: {world.name} (Δv {world.transferDeltaVKms} km/s)
+            {isTr ? 'Hedef' : 'Target'}: {worldName} (Δv {world.transferDeltaVKms} km/s)
           </span>
         </div>
 
@@ -402,7 +423,7 @@ export function HangarOverlay({
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#080d1a]/95 border border-slate-800 text-xs text-slate-300 hover:text-white cursor-pointer"
         >
           {turntablePaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-          <span>{turntablePaused ? 'Rotate' : 'Pause'}</span>
+          <span>{turntablePaused ? (isTr ? 'Döndür' : 'Rotate') : isTr ? 'Duraklat' : 'Pause'}</span>
         </button>
       </div>
 
@@ -420,12 +441,12 @@ export function HangarOverlay({
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <div className="text-[11px] font-mono-tabular text-cyan-300 flex items-center gap-1.5">
                 <Cpu className="w-3.5 h-3.5 text-amber-400" />
-                <span>00. HULL / BODY CHASSIS</span>
+                <span>{isTr ? '00. GÖVDE / ŞASİ İSKELETİ' : '00. HULL / BODY CHASSIS'}</span>
               </div>
               {isL1Scenario ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[10px] font-mono-tabular font-bold text-amber-300">
                   <Lock className="w-3 h-3" />
-                  <span>LOCKED · -$220M</span>
+                  <span>{isTr ? 'KİLİTLİ · -$220M' : 'LOCKED · -$220M'}</span>
                 </span>
               ) : (
                 <span className="text-[10px] font-mono-tabular text-emerald-300 font-semibold">
@@ -443,12 +464,15 @@ export function HangarOverlay({
                   className="w-full rounded-lg bg-[#060b16] border border-amber-500/50 px-2.5 py-2 text-xs font-display font-bold text-amber-200 opacity-90 cursor-not-allowed"
                 >
                   <option value="l1_probe">
-                    L1 Observation Probe (Pre-Selected · -$220M Fixed)
+                    {isTr
+                      ? 'L1 Gözlem Sondası (Ön-Seçili · -$220M Sabit)'
+                      : 'L1 Observation Probe (Pre-Selected · -$220M Fixed)'}
                   </option>
                 </select>
                 <p className="text-[10px] text-amber-200/80 mt-1.5 leading-snug">
-                  Scenario 2 Lock: Pre-selected L1 Observation Probe hull deducts a fixed $220M
-                  from the $1,000M budget.
+                  {isTr
+                    ? 'Senaryo 2 Kilidi: Ön-seçili L1 Gözlem Sondası gövdesi $1,000M bütçeden sabit $220M düşer.'
+                    : 'Scenario 2 Lock: Pre-selected L1 Observation Probe hull deducts a fixed $220M from the $1,000M budget.'}
                 </p>
               </div>
             ) : (
@@ -461,7 +485,8 @@ export function HangarOverlay({
                 >
                   {selectableClasses.map((cls) => (
                     <option key={cls.id} value={cls.id} className="bg-[#0b1222] text-slate-100">
-                      {cls.name} — ${cls.costM}M ({cls.dryMassKg.toLocaleString()} kg)
+                      {isTr ? CRAFT_CLASS_NAMES_TR[cls.id] : cls.name} — ${cls.costM}M (
+                      {cls.dryMassKg.toLocaleString()} kg)
                     </option>
                   ))}
                 </select>
@@ -482,12 +507,16 @@ export function HangarOverlay({
                   <div>
                     <div className="text-[11px] font-mono-tabular text-cyan-400 flex items-center gap-1.5">
                       <Flame className="w-3.5 h-3.5 text-amber-400" />
-                      <span>01. MOTOR İTKİ KUVVETİ</span>
+                      <span>{isTr ? '01. MOTOR İTKİ KUVVETİ' : '01. ENGINE THRUST'}</span>
                     </div>
                     <div className="font-display text-sm font-bold text-slate-100 mt-0.5 group-hover:text-cyan-200 transition-colors">
                       {activeMenu === 'engine'
-                        ? 'Menüyü Kapat (5 Seçenek)'
-                        : 'Motor İtki Kuvveti Seçenekleri (5)'}
+                        ? isTr
+                          ? 'Menüyü Kapat (5 Seçenek)'
+                          : 'Close Menu (5 Options)'
+                        : isTr
+                        ? 'Motor İtki Kuvveti Seçenekleri (5)'
+                        : 'Engine Thrust Options (5)'}
                     </div>
                   </div>
                   <span className="w-7 h-7 rounded-lg bg-[#0e1b33] border border-slate-700/80 flex items-center justify-center text-cyan-300 group-hover:border-cyan-400/70 transition-colors shrink-0">
@@ -524,7 +553,7 @@ export function HangarOverlay({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                        {selectedEngine.name}
+                        {isTr ? ENGINE_NAMES_TR[selectedEngine.id] : selectedEngine.name}
                       </span>
                       <span
                         className={`text-[10px] font-mono-tabular font-bold shrink-0 ${
@@ -535,8 +564,13 @@ export function HangarOverlay({
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-0.5 flex items-center justify-between font-mono-tabular">
-                      <span>Gerekli: {stats.requiredThrustKn.toLocaleString()} kN</span>
-                      <span className="text-cyan-400">Seçenekleri Aç →</span>
+                      <span>
+                        {isTr ? 'Gerekli:' : 'Required:'} {stats.requiredThrustKn.toLocaleString()}{' '}
+                        kN
+                      </span>
+                      <span className="text-cyan-400">
+                        {isTr ? 'Seçenekleri Aç →' : 'Open Options →'}
+                      </span>
                     </div>
                   </div>
                 </button>
@@ -553,14 +587,25 @@ export function HangarOverlay({
                     <X className="w-3.5 h-3.5" />
                   </button>
                   <div className="font-display font-bold text-amber-300 pr-5">
-                    NASA Required Liftoff Thrust
+                    {isTr ? 'NASA Gerekli Kalkış İtkisi' : 'NASA Required Liftoff Thrust'}
                   </div>
                   <div className="mt-1 font-mono-tabular text-xs text-white font-bold">
-                    Minimum Required: {stats.requiredThrustKn.toLocaleString()} kN
+                    {isTr ? 'Minimum Gerekli:' : 'Minimum Required:'}{' '}
+                    {stats.requiredThrustKn.toLocaleString()} kN
                   </div>
                   <p className="mt-1 text-slate-300">
-                    Earth gravity (<span className="font-mono-tabular">9.81 m/s²</span>) × minimum
-                    ascent TWR (<span className="font-mono-tabular">1.25×</span>).
+                    {isTr ? (
+                      <>
+                        Dünya yerçekimi (<span className="font-mono-tabular">9.81 m/s²</span>) ×
+                        minimum kalkış itki/ağırlık oranı (
+                        <span className="font-mono-tabular">1.25× TWR</span>).
+                      </>
+                    ) : (
+                      <>
+                        Earth gravity (<span className="font-mono-tabular">9.81 m/s²</span>) ×
+                        minimum ascent TWR (<span className="font-mono-tabular">1.25×</span>).
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -569,7 +614,7 @@ export function HangarOverlay({
                 <div className="p-2.5 border-t border-slate-800/80 bg-[#070c18] space-y-2">
                   <div className="flex items-center justify-between gap-2 pb-1">
                     <span className="text-[11px] font-mono-tabular text-slate-300">
-                      5 Motor İtki Kuvveti Seçeneği
+                      {isTr ? '5 Motor İtki Kuvveti Seçeneği' : '5 Engine Thrust Options'}
                     </span>
                     <button
                       type="button"
@@ -577,7 +622,7 @@ export function HangarOverlay({
                       className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-cyan-200 cursor-pointer transition-colors"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Geri</span>
+                      <span>{isTr ? 'Geri' : 'Back'}</span>
                     </button>
                   </div>
 
@@ -585,7 +630,17 @@ export function HangarOverlay({
                     const active = config.engineId === eng.id;
                     const isLess = eng.thrustKn < stats.requiredThrustKn;
                     const isExact = eng.thrustKn === stats.requiredThrustKn;
-                    const statusLabel = isLess ? '< REQ' : isExact ? '= REQ' : '> REQ';
+                    const statusLabel = isTr
+                      ? isLess
+                        ? '< GER'
+                        : isExact
+                        ? '= GER'
+                        : '> GER'
+                      : isLess
+                      ? '< REQ'
+                      : isExact
+                      ? '= REQ'
+                      : '> REQ';
 
                     return (
                       <button
@@ -605,7 +660,7 @@ export function HangarOverlay({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                              {eng.name}
+                              {isTr ? ENGINE_NAMES_TR[eng.id] : eng.name}
                             </span>
                             <span
                               className={`text-[10px] font-mono-tabular font-bold shrink-0 ${
@@ -621,7 +676,8 @@ export function HangarOverlay({
                           </div>
 
                           <div className="text-[10px] font-mono-tabular text-slate-400 mt-0.5 truncate">
-                            {eng.nozzleCount} Nozzle{eng.nozzleCount > 1 ? 's' : ''} ·{' '}
+                            {eng.nozzleCount}{' '}
+                            {isTr ? 'Nozül' : `Nozzle${eng.nozzleCount > 1 ? 's' : ''}`} ·{' '}
                             {eng.nasaProgram}
                           </div>
 
@@ -655,12 +711,16 @@ export function HangarOverlay({
                   <div>
                     <div className="text-[11px] font-mono-tabular text-amber-300 flex items-center gap-1.5">
                       <Fuel className="w-3.5 h-3.5" />
-                      <span>02. YAKIT TANKI</span>
+                      <span>{isTr ? '02. YAKIT TANKI' : '02. FUEL TANK'}</span>
                     </div>
                     <div className="font-display text-sm font-bold text-slate-100 mt-0.5 group-hover:text-amber-200 transition-colors">
                       {activeMenu === 'fuel'
-                        ? 'Menüyü Kapat (4 Seçenek)'
-                        : 'Yakıt Tankı Seçenekleri (4)'}
+                        ? isTr
+                          ? 'Menüyü Kapat (4 Seçenek)'
+                          : 'Close Menu (4 Options)'
+                        : isTr
+                        ? 'Yakıt Tankı Seçenekleri (4)'
+                        : 'Fuel Tank Options (4)'}
                     </div>
                   </div>
                   <span className="w-7 h-7 rounded-lg bg-[#0e1b33] border border-slate-700/80 flex items-center justify-center text-amber-300 group-hover:border-amber-400/70 transition-colors shrink-0">
@@ -697,7 +757,7 @@ export function HangarOverlay({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                        {selectedFuel.name}
+                        {isTr ? FUEL_NAMES_TR[selectedFuel.id] : selectedFuel.name}
                       </span>
                       <span
                         className={`text-[10px] font-mono-tabular font-bold shrink-0 ${
@@ -708,8 +768,12 @@ export function HangarOverlay({
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-0.5 flex items-center justify-between font-mono-tabular">
-                      <span>Hedef: {stats.requiredFuelKg.toLocaleString()} kg</span>
-                      <span className="text-amber-300">Seçenekleri Aç →</span>
+                      <span>
+                        {isTr ? 'Hedef:' : 'Target:'} {stats.requiredFuelKg.toLocaleString()} kg
+                      </span>
+                      <span className="text-amber-300">
+                        {isTr ? 'Seçenekleri Aç →' : 'Open Options →'}
+                      </span>
                     </div>
                   </div>
                 </button>
@@ -726,11 +790,11 @@ export function HangarOverlay({
                     <X className="w-3.5 h-3.5" />
                   </button>
                   <div className="font-display font-bold text-cyan-300 pr-5">
-                    Required Fuel for {world.name}
+                    {isTr ? `${worldName} İçin Gerekli Yakıt` : `Required Fuel for ${worldName}`}
                   </div>
                   <div className="mt-1 font-mono-tabular text-xs text-white font-bold">
-                    Target Propellant: {stats.requiredFuelKg.toLocaleString()} kg (Δv{' '}
-                    {world.transferDeltaVKms} km/s)
+                    {isTr ? 'Hedef Yakıt:' : 'Target Propellant:'}{' '}
+                    {stats.requiredFuelKg.toLocaleString()} kg (Δv {world.transferDeltaVKms} km/s)
                   </div>
                 </div>
               )}
@@ -739,7 +803,7 @@ export function HangarOverlay({
                 <div className="p-2.5 border-t border-slate-800/80 bg-[#070c18] space-y-2">
                   <div className="flex items-center justify-between gap-2 pb-1">
                     <span className="text-[11px] font-mono-tabular text-slate-300">
-                      4 Yakıt Tankı Seçeneği
+                      {isTr ? '4 Yakıt Tankı Seçeneği' : '4 Fuel Tank Options'}
                     </span>
                     <button
                       type="button"
@@ -747,7 +811,7 @@ export function HangarOverlay({
                       className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800/90 hover:bg-slate-700 text-[11px] font-semibold text-amber-200 cursor-pointer transition-colors"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Geri</span>
+                      <span>{isTr ? 'Geri' : 'Back'}</span>
                     </button>
                   </div>
 
@@ -757,9 +821,11 @@ export function HangarOverlay({
                     const isLess = fuel.ratio < 1;
                     const isExact = fuel.ratio === 1;
                     const badge = isLess
-                      ? `${Math.round(fuel.ratio * 100)}% < REQ`
+                      ? `${Math.round(fuel.ratio * 100)}% < ${isTr ? 'GER' : 'REQ'}`
                       : isExact
-                      ? '100% = REQ'
+                      ? `100% = ${isTr ? 'GER' : 'REQ'}`
+                      : isTr
+                      ? '138% +TANK'
                       : '138% +TANKS';
 
                     return (
@@ -782,7 +848,7 @@ export function HangarOverlay({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                              {fuel.name}
+                              {isTr ? FUEL_NAMES_TR[fuel.id] : fuel.name}
                             </span>
                             <span
                               className={`text-[10px] font-mono-tabular font-bold shrink-0 ${
@@ -822,13 +888,17 @@ export function HangarOverlay({
                 <Zap className="w-3.5 h-3.5" />
                 <span>
                   {isL1Scenario
-                    ? '03. ALTERNATIVE POWER (RTG REQUIRED)'
+                    ? isTr
+                      ? '03. ALTERNATİF GÜÇ (RTG ZORUNLU)'
+                      : '03. ALTERNATIVE POWER (RTG REQUIRED)'
+                    : isTr
+                    ? `03. GÜÇ SİSTEMİ (%${Math.round(world.solarFluxRatio * 100)} GÜNEŞ AKIŞI)`
                     : `03. POWER SYSTEM (${Math.round(world.solarFluxRatio * 100)}% SOLAR FLUX)`}
                 </span>
               </span>
               {isL1Scenario && (
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300 font-bold">
-                  SOLAR DISABLED
+                  {isTr ? 'GÜNEŞ PANELİ KAPALI' : 'SOLAR DISABLED'}
                 </span>
               )}
             </div>
@@ -859,17 +929,19 @@ export function HangarOverlay({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1.5">
                         <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                          {pwr.name}
+                          {isTr ? POWER_NAMES_TR[pwr.id] : pwr.name}
                         </span>
                         {isSolarDisabled && (
                           <span className="inline-flex items-center gap-1 text-[9px] font-mono-tabular font-bold text-rose-400 shrink-0">
                             <Lock className="w-3 h-3" />
-                            <span>DISABLED AT L1</span>
+                            <span>{isTr ? 'L1’DE KAPALI' : 'DISABLED AT L1'}</span>
                           </span>
                         )}
                       </div>
                       <div className="flex items-center justify-between mt-1 text-[10px] font-mono-tabular">
-                        <span className="text-cyan-300">{pwr.baseWatts} W base</span>
+                        <span className="text-cyan-300">
+                          {pwr.baseWatts} W {isTr ? 'taban' : 'base'}
+                        </span>
                         <span className="text-emerald-300">
                           +{pwr.massKg} kg · ${pwr.costM}M
                         </span>
@@ -894,14 +966,19 @@ export function HangarOverlay({
                   <div>
                     <div className="text-[11px] font-mono-tabular text-cyan-300 flex items-center gap-1.5">
                       <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>04. X-RAY SPECTROMETERS (MinXSS)</span>
+                      <span>
+                        {isTr
+                          ? '04. X-IŞINI SPEKTROMETRELERİ (MinXSS)'
+                          : '04. X-RAY SPECTROMETERS (MinXSS)'}
+                      </span>
                     </div>
                     <div className="font-display text-xs font-bold text-white mt-0.5">
-                      {selectedMinxss.name}
+                      {isTr ? MINXSS_TR[selectedMinxss.id].name : selectedMinxss.name}
                     </div>
                     <div className="text-[10px] font-mono-tabular text-cyan-300 mt-0.5">
-                      Flare Detection: {selectedMinxss.detectionSeconds}s · $
-                      {selectedMinxss.costM}M · +{selectedMinxss.massKg} kg
+                      {isTr ? 'Patlama Tespiti:' : 'Flare Detection:'}{' '}
+                      {selectedMinxss.detectionSeconds}s · ${selectedMinxss.costM}M · +
+                      {selectedMinxss.massKg} kg
                     </div>
                   </div>
                   <span className="w-7 h-7 rounded-lg bg-[#0e1b33] border border-cyan-500/40 flex items-center justify-center text-cyan-300 shrink-0">
@@ -930,13 +1007,15 @@ export function HangarOverlay({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-display font-bold text-xs text-white">
-                              {spec.name}
+                              {isTr ? MINXSS_TR[spec.id].name : spec.name}
                             </span>
                             <span className="text-[10px] font-mono-tabular font-bold text-emerald-300">
                               ${spec.costM}M
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5">{spec.subtitle}</div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {isTr ? MINXSS_TR[spec.id].subtitle : spec.subtitle}
+                          </div>
                           <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono-tabular">
                             <span
                               className={
@@ -945,10 +1024,11 @@ export function HangarOverlay({
                                   : 'text-amber-300 font-bold'
                               }
                             >
-                              Detect Time: {spec.detectionSeconds}s
+                              {isTr ? 'Tespit Süresi:' : 'Detect Time:'} {spec.detectionSeconds}s
                             </span>
                             <span className="text-slate-300">
-                              Grid Protection: {spec.warningEfficiencyPct}%
+                              {isTr ? 'Şebeke Koruması:' : 'Grid Protection:'}{' '}
+                              {spec.warningEfficiencyPct}%
                             </span>
                           </div>
                         </button>
@@ -968,14 +1048,19 @@ export function HangarOverlay({
                   <div>
                     <div className="text-[11px] font-mono-tabular text-amber-300 flex items-center gap-1.5">
                       <Shield className="w-3.5 h-3.5 text-amber-400" />
-                      <span>05. RADIATION SHIELDING GRADE</span>
+                      <span>
+                        {isTr
+                          ? '05. RADYASYON KALKANI SEVİYESİ'
+                          : '05. RADIATION SHIELDING GRADE'}
+                      </span>
                     </div>
                     <div className="font-display text-xs font-bold text-white mt-0.5">
-                      {selectedShield.name}
+                      {isTr ? SHIELD_TR[selectedShield.id].name : selectedShield.name}
                     </div>
                     <div className="text-[10px] font-mono-tabular text-amber-300 mt-0.5">
-                      Storm Integrity: {selectedShield.stormIntegrityPct}% · $
-                      {selectedShield.costM}M · +{selectedShield.massKg} kg
+                      {isTr ? 'Fırtına Dayanımı:' : 'Storm Integrity:'}{' '}
+                      {selectedShield.stormIntegrityPct}% · ${selectedShield.costM}M · +
+                      {selectedShield.massKg} kg
                     </div>
                   </div>
                   <span className="w-7 h-7 rounded-lg bg-[#1c1a30] border border-amber-500/40 flex items-center justify-center text-amber-300 shrink-0">
@@ -1004,14 +1089,14 @@ export function HangarOverlay({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-display font-bold text-xs text-white">
-                              {sh.name}
+                              {isTr ? SHIELD_TR[sh.id].name : sh.name}
                             </span>
                             <span className="text-[10px] font-mono-tabular font-bold text-emerald-300">
                               ${sh.costM}M
                             </span>
                           </div>
                           <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
-                            {sh.description}
+                            {isTr ? SHIELD_TR[sh.id].description : sh.description}
                           </p>
                           <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono-tabular">
                             <span
@@ -1021,7 +1106,8 @@ export function HangarOverlay({
                                   : 'text-rose-400 font-bold'
                               }
                             >
-                              CME Storm Integrity: {sh.stormIntegrityPct}%
+                              {isTr ? 'CME Fırtına Dayanımı:' : 'CME Storm Integrity:'}{' '}
+                              {sh.stormIntegrityPct}%
                             </span>
                             <span className="text-slate-300">+{sh.massKg} kg</span>
                           </div>
@@ -1037,21 +1123,27 @@ export function HangarOverlay({
           {/* Remaining Budget & Mass Limit Box */}
           <div className="p-2.5 rounded-lg bg-[#0c1426] border border-slate-800 space-y-1.5 text-[11px] font-mono-tabular">
             <div className="flex justify-between">
-              <span className="text-slate-400">Remaining Budget</span>
+              <span className="text-slate-400">
+                {isTr ? 'Kalan Bütçe' : 'Remaining Budget'}
+              </span>
               <span className={overBudget ? 'text-rose-400 font-bold' : 'text-emerald-300 font-bold'}>
                 ${stats.remainingBudgetM}M / ${stats.budgetLimitM}M
               </span>
             </div>
             {isL1Scenario && (
               <div className="flex justify-between text-[10px] text-slate-400 border-t border-slate-800/80 pt-1">
-                <span>L1 Probe (-$220M) + MinXSS + Shield</span>
+                <span>
+                  {isTr ? 'L1 Sondası (-$220M) + MinXSS + Kalkan' : 'L1 Probe (-$220M) + MinXSS + Shield'}
+                </span>
                 <span className="text-amber-300">
                   -${stats.hullCostM + stats.minxssCostM + stats.shieldCostM}M
                 </span>
               </div>
             )}
             <div className="flex justify-between">
-              <span className="text-slate-400">Remaining Mass Limit</span>
+              <span className="text-slate-400">
+                {isTr ? 'Kalan Kütle Limiti' : 'Remaining Mass Limit'}
+              </span>
               <span className={overMass ? 'text-rose-400 font-bold' : 'text-cyan-300 font-bold'}>
                 {stats.remainingMassKg.toLocaleString()} / {stats.massLimitKg.toLocaleString()} kg
               </span>
@@ -1069,29 +1161,35 @@ export function HangarOverlay({
                 : 'bg-emerald-950/45 border-emerald-500/45 text-emerald-200'
             }`}
           >
-            {primaryAdvisory.text}
+            {translateAdvisory(primaryAdvisory.text, isTr)}
           </div>
 
           <div className="mb-3 rounded-lg bg-[#050a14] border border-slate-800/90 p-2.5 text-[10px] font-mono-tabular space-y-1">
             <div className="flex items-center justify-between text-cyan-300 font-semibold border-b border-slate-800/80 pb-1">
-              <span>TSIOLKOVSKY ROCKET EQ · Δv = Isp·g₀·ln(m₀/mf)</span>
+              <span>
+                {isTr
+                  ? 'TSIOLKOVSKY ROKET DENK. · Δv = Isp·g₀·ln(m₀/mf)'
+                  : 'TSIOLKOVSKY ROCKET EQ · Δv = Isp·g₀·ln(m₀/mf)'}
+              </span>
               <span>Isp {stats.ispSec}s</span>
             </div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 pt-0.5">
               <div className="flex justify-between">
-                <span className="text-slate-400">Exhaust ve:</span>
+                <span className="text-slate-400">{isTr ? 'Çıkış Hızı ve:' : 'Exhaust ve:'}</span>
                 <span className="text-slate-200">{stats.exhaustVelocityMs.toLocaleString()} m/s</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Flow ṁ:</span>
+                <span className="text-slate-400">{isTr ? 'Debi ṁ:' : 'Flow ṁ:'}</span>
                 <span className="text-slate-200">{stats.massFlowRateKgs.toFixed(1)} kg/s</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Mass Ratio m₀/mf:</span>
+                <span className="text-slate-400">
+                  {isTr ? 'Kütle Oranı m₀/mf:' : 'Mass Ratio m₀/mf:'}
+                </span>
                 <span className="text-amber-300 font-semibold">{stats.massRatio.toFixed(2)}×</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Δv Budget:</span>
+                <span className="text-slate-400">{isTr ? 'Δv Bütçesi:' : 'Δv Budget:'}</span>
                 <span
                   className={
                     stats.fuelPasses ? 'text-emerald-300 font-semibold' : 'text-rose-400 font-semibold'
@@ -1116,7 +1214,11 @@ export function HangarOverlay({
           >
             <span>
               {overBudget
-                ? `Over Budget by $${Math.abs(stats.remainingBudgetM)}M — Rebalance Hangar`
+                ? isTr
+                  ? `Bütçe $${Math.abs(stats.remainingBudgetM)}M Aşıldı — Hangar'ı Dengeleyin`
+                  : `Over Budget by $${Math.abs(stats.remainingBudgetM)}M — Rebalance Hangar`
+                : isTr
+                ? 'Fırlatma Rampasına İlerle'
                 : 'Proceed to Launch Pad'}
             </span>
             <ArrowRight className="w-4 h-4" />
@@ -1128,7 +1230,7 @@ export function HangarOverlay({
       <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-20 bg-[#080d19]/95 border border-slate-800 rounded-xl px-4 py-2.5 grid grid-cols-2 sm:grid-cols-5 gap-4">
         <div>
           <div className="flex justify-between text-[11px] font-mono-tabular">
-            <span className="text-slate-400">THRUST / REQ</span>
+            <span className="text-slate-400">{isTr ? 'İTKİ / GEREKLİ' : 'THRUST / REQ'}</span>
             <span
               className={stats.enginePasses ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'}
             >
@@ -1150,7 +1252,7 @@ export function HangarOverlay({
 
         <div>
           <div className="flex justify-between text-[11px] font-mono-tabular">
-            <span className="text-slate-400">FUEL / TARGET</span>
+            <span className="text-slate-400">{isTr ? 'YAKIT / HEDEF' : 'FUEL / TARGET'}</span>
             <span
               className={stats.fuelPasses ? 'text-cyan-300 font-bold' : 'text-rose-400 font-bold'}
             >
@@ -1173,7 +1275,13 @@ export function HangarOverlay({
         <div>
           <div className="flex justify-between text-[11px] font-mono-tabular">
             <span className="text-slate-400">
-              {isL1Scenario ? 'MINXSS FLARE LOCK' : 'MASS / LIMIT'}
+              {isL1Scenario
+                ? isTr
+                  ? 'MINXSS PATLAMA KİLİDİ'
+                  : 'MINXSS FLARE LOCK'
+                : isTr
+                ? 'KÜTLE / LİMİT'
+                : 'MASS / LIMIT'}
             </span>
             {isL1Scenario ? (
               <span
@@ -1213,7 +1321,7 @@ export function HangarOverlay({
 
         <div>
           <div className="flex justify-between text-[11px] font-mono-tabular">
-            <span className="text-slate-400">COST / BUDGET</span>
+            <span className="text-slate-400">{isTr ? 'MALİYET / BÜTÇE' : 'COST / BUDGET'}</span>
             <span className={overBudget ? 'text-rose-400 font-bold' : 'text-emerald-300 font-bold'}>
               ${stats.totalCostM}M / ${stats.budgetLimitM}M
             </span>
@@ -1231,7 +1339,13 @@ export function HangarOverlay({
         <div className="col-span-2 sm:col-span-1">
           <div className="flex justify-between text-[11px] font-mono-tabular">
             <span className="text-slate-400">
-              {isL1Scenario ? 'SHIELD INTEGRITY' : 'LIFTOFF TWR (9.81)'}
+              {isL1Scenario
+                ? isTr
+                  ? 'KALKAN DAYANIMI'
+                  : 'SHIELD INTEGRITY'
+                : isTr
+                ? 'KALKIŞ TWR (9.81)'
+                : 'LIFTOFF TWR (9.81)'}
             </span>
             {isL1Scenario ? (
               <span

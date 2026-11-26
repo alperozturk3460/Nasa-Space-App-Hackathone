@@ -1,18 +1,23 @@
 import { AlertOctagon, RotateCcw, Wrench } from 'lucide-react';
 import { MissionFailureInfo } from '../data/missionData';
+import { AppLang, translateMissionFailure } from '../utils/i18n';
 
 interface MissionFailedModalProps {
+  lang: AppLang;
   failure: MissionFailureInfo | null;
   onReturnToHangar: () => void;
   onRetryStage: () => void;
 }
 
 export function MissionFailedModal({
+  lang,
   failure,
   onReturnToHangar,
   onRetryStage,
 }: MissionFailedModalProps) {
   if (!failure) return null;
+  const isTr = lang === 'tr';
+  const localized = translateMissionFailure(failure, isTr);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
@@ -23,18 +28,20 @@ export function MissionFailedModal({
           </div>
           <div>
             <div className="text-[11px] font-mono-tabular uppercase tracking-widest text-rose-300">
-              NASA Flight Termination Telemetry
+              {isTr
+                ? 'NASA Uçuş Sonlandırma Telemetrisi'
+                : 'NASA Flight Termination Telemetry'}
             </div>
             <h2 className="font-display text-2xl font-extrabold tracking-wide text-white mt-0.5">
-              {failure.title}
+              {isTr ? 'GÖREV BAŞARISIZ' : localized.title}
             </h2>
           </div>
         </div>
 
         <div className="px-6 py-5 space-y-3">
-          <div className="font-display text-sm font-bold text-rose-200">{failure.subtitle}</div>
+          <div className="font-display text-sm font-bold text-rose-200">{localized.subtitle}</div>
           <p className="text-xs text-slate-300 leading-relaxed bg-[#140c12] border border-rose-900/60 rounded-lg p-3.5 font-mono-tabular">
-            {failure.detail}
+            {localized.detail}
           </p>
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
@@ -46,7 +53,11 @@ export function MissionFailedModal({
               <RotateCcw className="w-3.5 h-3.5" />
               <span>
                 {failure.reason === 'underpowered_engine'
-                  ? 'Reset Launch Pad'
+                  ? isTr
+                    ? 'Fırlatma Rampasını Sıfırla'
+                    : 'Reset Launch Pad'
+                  : isTr
+                  ? 'Transfer Arızasını Tekrarla'
                   : 'Replay Transit Failure'}
               </span>
             </button>
@@ -57,7 +68,11 @@ export function MissionFailedModal({
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-xs font-bold text-slate-950 cursor-pointer"
             >
               <Wrench className="w-3.5 h-3.5" />
-              <span>Return to Hangar (Upgrade Specs)</span>
+              <span>
+                {isTr
+                  ? 'Hangara Dön (Özellikleri Yükselt)'
+                  : 'Return to Hangar (Upgrade Specs)'}
+              </span>
             </button>
           </div>
         </div>

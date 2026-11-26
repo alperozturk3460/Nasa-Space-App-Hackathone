@@ -19,8 +19,15 @@ import {
   VisorColorId,
   WorldId,
 } from '../data/missionData';
+import {
+  AppLang,
+  FLAG_LABELS,
+  SUIT_PALETTE_NAMES_EN,
+  VISOR_NAMES_EN,
+} from '../utils/i18n';
 
 interface StartMenuOverlayProps {
+  lang: AppLang;
   commanderConfig: CommanderConfig;
   targetWorldId: WorldId;
   onChangeFlag: (flagId: FlagId) => void;
@@ -76,6 +83,7 @@ function FlagSvgPreview({ flagId }: { flagId: FlagId }) {
 }
 
 export function StartMenuOverlay({
+  lang,
   commanderConfig,
   onChangeFlag,
   onChangeVisor,
@@ -83,6 +91,7 @@ export function StartMenuOverlay({
   onResetCamera,
   onStartMission,
 }: StartMenuOverlayProps) {
+  const isTr = lang === 'tr';
   const [sketchfabModalOpen, setSketchfabModalOpen] = useState(false);
 
   const activeVisor =
@@ -91,19 +100,24 @@ export function StartMenuOverlay({
     SUIT_PALETTE_OPTIONS.find((s) => s.id === commanderConfig.suitPaletteId) ||
     SUIT_PALETTE_OPTIONS[0];
 
+  const activeVisorName = isTr ? activeVisor.name : VISOR_NAMES_EN[activeVisor.id];
+  const activeSuitName = isTr ? activeSuit.name : SUIT_PALETTE_NAMES_EN[activeSuit.id];
+
   return (
     <>
       {/* Top-Left Minimal Floating Title & Primary Mission CTA */}
       <div className="pointer-events-auto absolute top-5 left-5 z-20 max-w-sm space-y-3">
         <div className="bg-[#060b16]/80 backdrop-blur-md border border-slate-800/80 rounded-2xl p-4 shadow-2xl">
           <div className="text-[11px] font-mono-tabular text-cyan-400 tracking-wider">
-            TRANQUILITY BASE · APOLLO 11
+            {isTr ? 'SESSİZLİK DENİZİ · APOLLO 11' : 'TRANQUILITY BASE · APOLLO 11'}
           </div>
           <h1 className="font-display text-2xl font-bold text-white tracking-tight mt-0.5">
-            MissionForge
+            AsiSpace
           </h1>
           <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-            Komutan kıyafetini ve görev bayrağını seçip Güneş Sistemi rotasına başla.
+            {isTr
+              ? 'Komutan kıyafetini ve görev bayrağını seçip Güneş Sistemi rotasına başla.'
+              : 'Customize your commander spacesuit and mission flag, then launch into the Solar System.'}
           </p>
 
           <div className="flex items-center gap-2 mt-3.5">
@@ -112,18 +126,22 @@ export function StartMenuOverlay({
               onClick={onStartMission}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 transition-colors shadow-lg cursor-pointer whitespace-nowrap"
             >
-              <span>Göreve Başla</span>
+              <span>{isTr ? 'Göreve Başla' : 'Start Mission'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 
             <button
               type="button"
               onClick={() => setSketchfabModalOpen(true)}
-              title="Apollo 11 Tarihi 3B Arşiv Sahnesi"
+              title={
+                isTr
+                  ? 'Apollo 11 Tarihi 3B Arşiv Sahnesi'
+                  : 'Apollo 11 Historical 3D Archive Scene'
+              }
               className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0c1629] hover:bg-slate-800 border border-cyan-500/40 text-xs font-medium text-cyan-300 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Box className="w-3.5 h-3.5" />
-              <span>3B Arşiv</span>
+              <span>{isTr ? '3B Arşiv' : '3D Archive'}</span>
             </button>
           </div>
         </div>
@@ -136,9 +154,11 @@ export function StartMenuOverlay({
           <div className="flex items-center justify-between text-[11px] font-mono-tabular text-rose-400 mb-2">
             <span className="flex items-center gap-1.5">
               <Flag className="w-3.5 h-3.5" />
-              <span>GÖREV BAYRAĞI</span>
+              <span>{isTr ? 'GÖREV BAYRAĞI' : 'MISSION FLAG'}</span>
             </span>
-            <span className="text-slate-400">Kol · Ay · Modül</span>
+            <span className="text-slate-400">
+              {isTr ? 'Kol · Ay · Modül' : 'Arm · Moon · Module'}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -157,7 +177,7 @@ export function StartMenuOverlay({
                 >
                   <FlagSvgPreview flagId={f.id} />
                   <span className="font-display font-semibold text-xs truncate">
-                    {f.id === 'tr' ? 'Türkiye' : 'ABD'}
+                    {isTr ? FLAG_LABELS[f.id].tr : FLAG_LABELS[f.id].en}
                   </span>
                 </button>
               );
@@ -170,21 +190,22 @@ export function StartMenuOverlay({
           <div className="flex items-center justify-between text-[11px] font-mono-tabular text-cyan-300 mb-2">
             <span className="flex items-center gap-1.5">
               <Eye className="w-3.5 h-3.5" />
-              <span>KASK VİZÖRÜ</span>
+              <span>{isTr ? 'KASK VİZÖRÜ' : 'HELMET VISOR'}</span>
             </span>
             <span className="text-slate-200 font-sans font-medium truncate max-w-[130px]">
-              {activeVisor.name}
+              {activeVisorName}
             </span>
           </div>
 
           <div className="flex items-center justify-between gap-2 bg-[#0b1222]/90 border border-slate-800/90 rounded-xl p-2">
             {VISOR_OPTIONS.map((v) => {
               const active = commanderConfig.visorId === v.id;
+              const visorLabel = isTr ? v.name : VISOR_NAMES_EN[v.id];
               return (
                 <button
                   key={v.id}
                   type="button"
-                  title={v.name}
+                  title={visorLabel}
                   onClick={() => onChangeVisor(v.id)}
                   className={`w-9 h-9 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
                     active
@@ -205,16 +226,17 @@ export function StartMenuOverlay({
           <div className="flex items-center justify-between text-[11px] font-mono-tabular text-amber-300 mb-2">
             <span className="flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5" />
-              <span>KIYAFET PALETİ</span>
+              <span>{isTr ? 'KIYAFET PALETİ' : 'SUIT PALETTE'}</span>
             </span>
             <span className="text-slate-200 font-sans font-medium truncate max-w-[130px]">
-              {activeSuit.name}
+              {activeSuitName}
             </span>
           </div>
 
           <div className="space-y-1.5">
             {SUIT_PALETTE_OPTIONS.map((s) => {
               const active = commanderConfig.suitPaletteId === s.id;
+              const suitLabel = isTr ? s.name : SUIT_PALETTE_NAMES_EN[s.id];
               return (
                 <button
                   key={s.id}
@@ -227,7 +249,7 @@ export function StartMenuOverlay({
                   }`}
                 >
                   <span className="font-display font-semibold text-xs text-slate-100 truncate">
-                    {s.name}
+                    {suitLabel}
                   </span>
 
                   {/* 3-Tone Palette Swatch Preview (Primary, Secondary, Accent) */}
@@ -256,7 +278,9 @@ export function StartMenuOverlay({
       <div className="pointer-events-auto absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 bg-[#060b16]/80 backdrop-blur-md border border-slate-800/80 rounded-xl px-3.5 py-1.5 shadow-xl">
         <Compass className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
         <span className="text-xs text-slate-300 whitespace-nowrap">
-          360° İncelemek İçin Sürükle · Yakınlaşmak İçin Kaydır
+          {isTr
+            ? '360° İncelemek İçin Sürükle · Yakınlaşmak İçin Kaydır'
+            : 'Drag to Orbit 360° · Scroll to Zoom'}
         </span>
         <button
           type="button"
@@ -264,7 +288,7 @@ export function StartMenuOverlay({
           className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-200 hover:text-amber-300 transition-colors cursor-pointer whitespace-nowrap"
         >
           <RotateCcw className="w-3 h-3" />
-          <span>Sıfırla</span>
+          <span>{isTr ? 'Sıfırla' : 'Reset'}</span>
         </button>
       </div>
 
@@ -275,7 +299,9 @@ export function StartMenuOverlay({
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0b1324]">
               <div>
                 <div className="text-[11px] font-mono-tabular text-cyan-400">
-                  SKETCHFAB 3B ARŞİV MODELİ · ARCK-PROJECT
+                  {isTr
+                    ? 'SKETCHFAB 3B ARŞİV MODELİ · ARCK-PROJECT'
+                    : 'SKETCHFAB 3D ARCHIVE MODEL · ARCK-PROJECT'}
                 </div>
                 <h3 className="font-display text-base font-bold text-white">
                   Apollo 11 Moon Landing (Recreation) — Sea of Tranquility
@@ -288,7 +314,7 @@ export function StartMenuOverlay({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
-                <span>Kapat</span>
+                <span>{isTr ? 'Kapat' : 'Close'}</span>
               </button>
             </div>
 

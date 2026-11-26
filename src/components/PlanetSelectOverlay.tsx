@@ -2,8 +2,10 @@ import { ArrowRight, Compass, Gauge, Orbit } from 'lucide-react';
 import { WORLD_LIST, WORLDS, WorldId } from '../data/missionData';
 import { SolarScaleMode } from '../physics/orbitalMechanics';
 import { SolarEphemerisTelemetry } from '../three/MissionWorldEngine';
+import { AppLang, getWorldName } from '../utils/i18n';
 
 interface PlanetSelectOverlayProps {
+  lang: AppLang;
   targetWorldId: WorldId;
   solarTelemetry?: SolarEphemerisTelemetry;
   onSelectWorld: (worldId: WorldId) => void;
@@ -15,6 +17,7 @@ interface PlanetSelectOverlayProps {
 const KEPLER_SPEEDS = [1, 10, 60];
 
 export function PlanetSelectOverlay({
+  lang,
   targetWorldId,
   solarTelemetry,
   onSelectWorld,
@@ -22,7 +25,9 @@ export function PlanetSelectOverlay({
   onChangeTimeSpeed,
   onEnterHangar,
 }: PlanetSelectOverlayProps) {
+  const isTr = lang === 'tr';
   const world = WORLDS[targetWorldId];
+  const worldName = getWorldName(world, isTr);
   const scaleMode = solarTelemetry?.scaleMode ?? 'orrery_proportional';
   const timeSpeed = solarTelemetry?.timeSpeedDaysPerSec ?? 10;
 
@@ -31,7 +36,11 @@ export function PlanetSelectOverlay({
       <div className="pointer-events-auto absolute top-4 left-4 z-20 flex flex-col gap-2 max-w-[92vw]">
         <div className="bg-[#080d1a]/92 border border-slate-800 rounded-lg px-3.5 py-2 text-xs text-slate-300 flex flex-wrap items-center gap-2.5 shadow-lg">
           <Compass className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-          <span>Drag to orbit · Scroll to zoom · Click any planet for NASA ephemeris</span>
+          <span>
+            {isTr
+              ? 'Yörünge için sürükle · Yakınlaşmak için kaydır · NASA verileri için gezegene tıkla'
+              : 'Drag to orbit · Scroll to zoom · Click any planet for NASA ephemeris'}
+          </span>
           <span className="text-slate-600 hidden sm:inline">|</span>
           <span className="font-mono-tabular text-[11px] text-amber-300 font-semibold">
             R☉ = 109.3 R⊕ · J2000: {solarTelemetry?.epochDateStr ?? '2026-01-01'}
@@ -42,7 +51,9 @@ export function PlanetSelectOverlay({
         <div className="bg-[#080d1a]/94 border border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center gap-3 text-[11px] shadow-lg">
           <div className="flex items-center gap-1.5">
             <Orbit className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span className="text-slate-400 font-mono-tabular uppercase">Ölçek Modu:</span>
+            <span className="text-slate-400 font-mono-tabular uppercase">
+              {isTr ? 'Ölçek Modu:' : 'Scale Mode:'}
+            </span>
             <div className="flex items-center gap-1 bg-[#050913] p-0.5 rounded-md border border-slate-800">
               <button
                 type="button"
@@ -53,7 +64,7 @@ export function PlanetSelectOverlay({
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                Bilimsel Orantılı Orrery
+                {isTr ? 'Bilimsel Orantılı Orrery' : 'Scientific Orrery'}
               </button>
               <button
                 type="button"
@@ -64,14 +75,16 @@ export function PlanetSelectOverlay({
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
-                1:1 Gerçek Astronomik Ölçek
+                {isTr ? '1:1 Gerçek Astronomik Ölçek' : '1:1 True Astronomical Scale'}
               </button>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5">
             <Gauge className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-slate-400 font-mono-tabular uppercase">Kepler Hızı:</span>
+            <span className="text-slate-400 font-mono-tabular uppercase">
+              {isTr ? 'Kepler Hızı:' : 'Kepler Speed:'}
+            </span>
             <div className="flex items-center gap-1">
               {KEPLER_SPEEDS.map((spd) => (
                 <button
@@ -84,7 +97,8 @@ export function PlanetSelectOverlay({
                       : 'bg-[#050913] border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {spd}g/sn
+                  {spd}
+                  {isTr ? 'g/sn' : 'd/s'}
                 </button>
               ))}
             </div>
@@ -112,7 +126,7 @@ export function PlanetSelectOverlay({
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: w.accentColor }}
                 />
-                <span>{w.name}</span>
+                <span>{getWorldName(w, isTr)}</span>
                 <span className="text-[10px] font-mono-tabular opacity-75">
                   ({w.earthRadiusRatio} R⊕)
                 </span>
@@ -126,7 +140,9 @@ export function PlanetSelectOverlay({
           onClick={onEnterHangar}
           className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-slate-950 transition-colors shadow-lg whitespace-nowrap cursor-pointer"
         >
-          <span>Build Spacecraft for {world.name}</span>
+          <span>
+            {isTr ? `${worldName} İçin Araç İnşa Et` : `Build Spacecraft for ${worldName}`}
+          </span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

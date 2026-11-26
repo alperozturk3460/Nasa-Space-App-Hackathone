@@ -26,7 +26,13 @@ import {
   WorldId,
 } from '../data/missionData';
 import { OrbitTelemetry, OrbitTimeWarp } from '../three/MissionWorldEngine';
-import { AppLang } from './TopBar';
+import {
+  AppLang,
+  getWorldName,
+  translateLandingSite,
+  translateOrbitOutcome,
+  translateRisk,
+} from '../utils/i18n';
 
 interface OrbitInsertionOverlayProps {
   lang: AppLang;
@@ -66,6 +72,7 @@ export function OrbitInsertionOverlay({
   const world = WORLDS[effectiveWorldId];
   const sites = LANDING_SITES[effectiveWorldId];
   const isTr = lang === 'tr';
+  const worldName = getWorldName(world, isTr);
   const [selectedManeuver, setSelectedManeuver] = useState<ManeuverType>(world.recommendedManeuver);
   const [panelCollapsed, setPanelCollapsed] = useState(false);
 
@@ -95,14 +102,15 @@ export function OrbitInsertionOverlay({
   };
 
   const maneuverEvaluation = useMemo(() => {
-    return evaluateOrbitInsertion({
+    const raw = evaluateOrbitInsertion({
       world,
       stats,
       maneuver: selectedManeuver,
       approachAngleDeg: world.idealAngleDeg,
       burnTimingAccuracy: 0.92,
     });
-  }, [world, stats, selectedManeuver]);
+    return translateOrbitOutcome(raw, world, isTr);
+  }, [world, stats, selectedManeuver, isTr]);
 
   const requiredCaptureDv = useMemo(
     () =>
@@ -161,7 +169,7 @@ export function OrbitInsertionOverlay({
           </span>
           <span className="mx-2 text-slate-600">·</span>
           <span className="text-slate-300">
-            {world.name} · v_orb {telemetry.orbitalVelocityKms} km/s ·{' '}
+            {worldName} · v_orb {telemetry.orbitalVelocityKms} km/s ·{' '}
             {isTr ? 'Araç Δv' : 'Craft Δv'} {stats.deltaV.toLocaleString()} m/s
           </span>
         </div>
@@ -251,8 +259,8 @@ export function OrbitInsertionOverlay({
                 ? 'L1 Halo İstasyon-Koruma Düğümü Seçimi'
                 : 'Select L1 Halo Station-Keeping Node'
               : isTr
-              ? `${world.name} İniş Bölgesi Seçimi`
-              : `Select ${world.name} Landing Zone`}
+              ? `${worldName} İniş Bölgesi Seçimi`
+              : `Select ${worldName} Landing Zone`}
           </h2>
           {!panelCollapsed && (
             <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
@@ -375,9 +383,9 @@ export function OrbitInsertionOverlay({
               </div>
               {isL1 ? (
                 <div className="p-2 rounded-md bg-amber-950/35 border border-amber-500/50 text-[11px] font-mono-tabular flex items-center justify-between text-amber-200">
-                  <span>L1 Observation Probe (Locked)</span>
+                  <span>{isTr ? 'L1 Gözlem Sondası (Kilitli)' : 'L1 Observation Probe (Locked)'}</span>
                   <span>
-                    MinXSS {stats.flareDetectionSeconds}s · Shield {stats.shieldIntegrityPct}%
+                    MinXSS {stats.flareDetectionSeconds}s · {isTr ? 'Kalkan' : 'Shield'} {stats.shieldIntegrityPct}%
                   </span>
                 </div>
               ) : (
@@ -482,15 +490,16 @@ export function OrbitInsertionOverlay({
               </div>
 
               <div className="space-y-2">
-                {sites.map((site) => {
+                {sites.map((rawSite) => {
+                  const site = translateLandingSite(rawSite, isTr);
                   const angleDiff = Math.abs(
-                    ((telemetry.siteAngleDeg - site.angleDeg + 540) % 360) - 180
+                    ((telemetry.siteAngleDeg - rawSite.angleDeg + 540) % 360) - 180
                   );
                   const selected = angleDiff <= 6;
                   const riskColor =
-                    site.risk === 'HIGH'
+                    rawSite.risk === 'HIGH'
                       ? 'text-rose-300 bg-rose-950/60 border-rose-500/40'
-                      : site.risk === 'MODERATE'
+                      : rawSite.risk === 'MODERATE'
                       ? 'text-amber-300 bg-amber-950/60 border-amber-500/40'
                       : 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40';
 
@@ -499,7 +508,7 @@ export function OrbitInsertionOverlay({
                       key={site.id}
                       type="button"
                       disabled={telemetry.phase === 'descending'}
-                      onClick={() => onSelectSiteAngle(site.angleDeg)}
+                      onClick={() => onSelectSiteAngle(rawSite.angleDeg)}
                       className={`w-full text-left rounded-lg border p-2.5 transition-colors cursor-pointer disabled:opacity-60 ${
                         selected
                           ? 'bg-[#0e1b33] border-emerald-400'
@@ -518,7 +527,7 @@ export function OrbitInsertionOverlay({
                         <span
                           className={`px-1.5 py-0.5 rounded border text-[9px] font-mono-tabular font-bold ${riskColor}`}
                         >
-                          {site.risk}
+                          {translateRisk(rawSite.risk, isTr)}
                         </span>
                       </div>
 

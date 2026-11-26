@@ -19,7 +19,7 @@ import {
   POWER_SOURCES,
   SHIELD_TIERS,
 } from '../data/missionData';
-import { AppLang } from './TopBar';
+import { AppLang, MINXSS_TR, POWER_NAMES_TR, SHIELD_TR } from '../utils/i18n';
 
 interface L1BroadcastOverlayProps {
   lang: AppLang;
@@ -180,11 +180,19 @@ export function L1BroadcastOverlay({
     onFlareVisualChange?.(0.08, false);
   };
 
+  const minxssDisplayName = isTr ? MINXSS_TR[selectedMinxss.id].name : selectedMinxss.name;
+  const shieldDisplayName = isTr ? SHIELD_TR[selectedShield.id].name : selectedShield.name;
+  const powerDisplayName = isTr ? POWER_NAMES_TR[selectedPower.id] : selectedPower.name;
+
   const currentFlareClass =
     phase === 'monitoring'
-      ? 'B4.2 (QUIET)'
+      ? isTr
+        ? 'B4.2 (SAKİN)'
+        : 'B4.2 (QUIET)'
       : phase === 'flare_erupting'
       ? 'M8.9 → X14.6 CME'
+      : isTr
+      ? 'X14.6 AŞIRI PATLAMA'
       : 'X14.6 EXTREME FLARE';
 
   return (
@@ -202,7 +210,7 @@ export function L1BroadcastOverlay({
           </span>
           <span className="text-slate-600">·</span>
           <span className="font-mono-tabular text-slate-200">
-            1,500,000 km (0.01 AU) · Light Delay: 5.00 s
+            1,500,000 km (0.01 AU) · {isTr ? 'Işık Gecikmesi: 5.00 sn' : 'Light Delay: 5.00 s'}
           </span>
         </div>
 
@@ -235,10 +243,12 @@ export function L1BroadcastOverlay({
             <div className="min-w-0">
               <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">MINXSS X-RAY (0.1–0.8 nm)</span>
+                <span className="truncate">
+                  {isTr ? 'MINXSS X-IŞINI (0.1–0.8 nm)' : 'MINXSS X-RAY (0.1–0.8 nm)'}
+                </span>
               </div>
               <div className="font-display text-xs sm:text-sm font-bold text-white mt-0.5 truncate">
-                {selectedMinxss.name}
+                {minxssDisplayName}
               </div>
             </div>
 
@@ -256,7 +266,7 @@ export function L1BroadcastOverlay({
           {/* Live SVG X-Ray Flux Waveform Chart */}
           <div className="rounded-xl bg-[#040811]/95 border border-slate-800/90 p-2.5">
             <div className="flex items-center justify-between text-[10px] font-mono-tabular text-slate-400 mb-1">
-              <span>X-RAY FLUX (W/m²)</span>
+              <span>{isTr ? 'X-IŞINI AKISI (W/m²)' : 'X-RAY FLUX (W/m²)'}</span>
               <span className="text-amber-300">X10 (10⁻³ W/m²)</span>
             </div>
 
@@ -338,28 +348,28 @@ export function L1BroadcastOverlay({
             <div className="p-2 rounded-lg bg-[#0b1325]/90 border border-slate-800">
               <div className="text-slate-400 flex items-center gap-1">
                 <Cpu className="w-3 h-3 text-amber-400 shrink-0" />
-                <span>HULL</span>
+                <span>{isTr ? 'GÖVDE' : 'HULL'}</span>
               </div>
               <div className="text-slate-100 font-semibold mt-0.5 truncate">
-                L1 Probe
+                {isTr ? 'L1 Sondası' : 'L1 Probe'}
               </div>
             </div>
             <div className="p-2 rounded-lg bg-[#0b1325]/90 border border-slate-800">
               <div className="text-slate-400 flex items-center gap-1">
                 <Shield className="w-3 h-3 text-cyan-400 shrink-0" />
-                <span>SHIELD</span>
+                <span>{isTr ? 'KALKAN' : 'SHIELD'}</span>
               </div>
               <div className="text-slate-100 font-semibold mt-0.5 truncate">
-                {selectedShield.name}
+                {shieldDisplayName}
               </div>
             </div>
             <div className="p-2 rounded-lg bg-[#0b1325]/90 border border-slate-800">
               <div className="text-slate-400 flex items-center gap-1">
                 <Zap className="w-3 h-3 text-emerald-400 shrink-0" />
-                <span>POWER</span>
+                <span>{isTr ? 'GÜÇ' : 'POWER'}</span>
               </div>
               <div className="text-slate-100 font-semibold mt-0.5 truncate">
-                {selectedPower.name}
+                {powerDisplayName}
               </div>
             </div>
           </div>
@@ -507,11 +517,11 @@ export function L1BroadcastOverlay({
                   <p className="text-[11px] opacity-90 mt-1 leading-relaxed">
                     {evaluation.success
                       ? isTr
-                        ? `${selectedMinxss.name} (${targetDetectionSec}s) ve ${selectedShield.name} (%${selectedShield.stormIntegrityPct}) sayesinde uydular ve şebekeler zamanında korundu.`
+                        ? `${minxssDisplayName} (${targetDetectionSec}s) ve ${shieldDisplayName} (%${selectedShield.stormIntegrityPct}) sayesinde uydular ve şebekeler zamanında korundu.`
                         : `${selectedMinxss.name} (${targetDetectionSec}s) and ${selectedShield.name} (${selectedShield.stormIntegrityPct}%) protected Earth’s satellites and power grids in time.`
                       : !evaluation.shieldPassed
                       ? isTr
-                        ? 'İnce Kapton kalkan yüksek proton akısında SEU kesintisi yaşadı. Hangar’da Grade-II veya Grade-III kalkan seçin.'
+                        ? 'İnce Kapton kalkan yüksek proton akısında SEU kesintisi yaşadı. Hangar’da Seviye-II veya Seviye-III kalkan seçin.'
                         : 'Thin Kapton foil suffered SEU avionic brownouts. Upgrade to Grade-II or Grade-III Shielding in the Hangar.'
                       : isTr
                       ? '14.2 saniyelik gecikme erken uyarı süresini aştı. Hangar’da MinXSS-2 (5.2s) veya MinXSS-3 (1.8s) seçin.'
@@ -529,10 +539,18 @@ export function L1BroadcastOverlay({
                       : 'bg-amber-950/40 border-amber-500/50 text-amber-200'
                   }`}
                 >
-                  <div className="text-[9px] opacity-75">MINXSS LOCK</div>
+                  <div className="text-[9px] opacity-75">
+                    {isTr ? 'MINXSS KİLİDİ' : 'MINXSS LOCK'}
+                  </div>
                   <div className="font-bold text-xs mt-0.5">{targetDetectionSec}s</div>
                   <div className="text-[9px] mt-0.5">
-                    {evaluation.sensorFast ? 'PASS (<6s)' : 'SLOW (>6s)'}
+                    {evaluation.sensorFast
+                      ? isTr
+                        ? 'GEÇTİ (<6sn)'
+                        : 'PASS (<6s)'
+                      : isTr
+                      ? 'YAVAŞ (>6sn)'
+                      : 'SLOW (>6s)'}
                   </div>
                 </div>
 
@@ -543,21 +561,33 @@ export function L1BroadcastOverlay({
                       : 'bg-rose-950/40 border-rose-500/50 text-rose-200'
                   }`}
                 >
-                  <div className="text-[9px] opacity-75">SHIELDING</div>
+                  <div className="text-[9px] opacity-75">
+                    {isTr ? 'ZIRH / KALKAN' : 'SHIELDING'}
+                  </div>
                   <div className="font-bold text-xs mt-0.5">
                     {selectedShield.stormIntegrityPct}%
                   </div>
                   <div className="text-[9px] mt-0.5">
-                    {evaluation.shieldPassed ? 'PASS' : 'FAIL (SEU)'}
+                    {evaluation.shieldPassed
+                      ? isTr
+                        ? 'GEÇTİ'
+                        : 'PASS'
+                      : isTr
+                      ? 'BAŞARISIZ (SEU)'
+                      : 'FAIL (SEU)'}
                   </div>
                 </div>
 
                 <div className="p-2 rounded-xl border bg-cyan-950/30 border-cyan-500/40 text-cyan-200">
-                  <div className="text-[9px] opacity-75">BUDGET LEFT</div>
+                  <div className="text-[9px] opacity-75">
+                    {isTr ? 'KALAN BÜTÇE' : 'BUDGET LEFT'}
+                  </div>
                   <div className="font-bold text-xs mt-0.5">
                     ${stats.remainingBudgetM}M
                   </div>
-                  <div className="text-[9px] mt-0.5 truncate">RTG Active</div>
+                  <div className="text-[9px] mt-0.5 truncate">
+                    {isTr ? 'RTG Aktif' : 'RTG Active'}
+                  </div>
                 </div>
               </div>
 

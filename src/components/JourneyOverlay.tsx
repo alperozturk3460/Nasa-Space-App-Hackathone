@@ -1,8 +1,10 @@
 import { AlertTriangle, ArrowRight, Compass, FastForward, Flame, Fuel } from 'lucide-react';
 import { JourneyWarpSpeed, WORLDS, WorldId } from '../data/missionData';
 import { HohmannTransitState } from '../physics/orbitalMechanics';
+import { AppLang, getWorldName } from '../utils/i18n';
 
 interface JourneyOverlayProps {
+  lang: AppLang;
   targetWorldId: WorldId;
   progressPct: number;
   fuelPct: number;
@@ -16,6 +18,7 @@ interface JourneyOverlayProps {
 const WARP_SPEEDS: JourneyWarpSpeed[] = [1, 1000, 2000, 10000];
 
 export function JourneyOverlay({
+  lang,
   targetWorldId,
   progressPct,
   fuelPct,
@@ -25,7 +28,9 @@ export function JourneyOverlay({
   onChangeWarpSpeed,
   onSkipToOrbit,
 }: JourneyOverlayProps) {
+  const isTr = lang === 'tr';
   const world = WORLDS[targetWorldId];
+  const worldName = getWorldName(world, isTr);
   const fuelEmpty = fuelPct <= 0;
 
   const isLocalEarthMoon = targetWorldId === 'moon' || targetWorldId === 'earth';
@@ -37,9 +42,15 @@ export function JourneyOverlay({
 
   const phaseBadge =
     transitState?.maneuverPhase === 'tli_burn'
-      ? `Δv₁ DEPARTURE INJECTION (${world.hohmannSummary.departureDvKms} km/s)`
+      ? isTr
+        ? `Δv₁ AYRILMA ENJEKSİYONU (${world.hohmannSummary.departureDvKms} km/s)`
+        : `Δv₁ DEPARTURE INJECTION (${world.hohmannSummary.departureDvKms} km/s)`
       : transitState?.maneuverPhase === 'loi_capture_burn'
-      ? `Δv₂ PERIAPSIS RETRO-CAPTURE (${world.hohmannSummary.captureDvKms} km/s)`
+      ? isTr
+        ? `Δv₂ PERİAPSİS RETRO-YAKALAMA (${world.hohmannSummary.captureDvKms} km/s)`
+        : `Δv₂ PERIAPSIS RETRO-CAPTURE (${world.hohmannSummary.captureDvKms} km/s)`
+      : isTr
+      ? 'KEPLER BALİSTİK TRANSFER SEYRİ (Vis-Viva)'
       : 'KEPLERIAN BALLISTIC TRANSFER COAST (Vis-Viva)';
 
   return (
@@ -47,11 +58,13 @@ export function JourneyOverlay({
       <div className="pointer-events-none absolute top-4 left-4 z-20 flex flex-col gap-2 max-w-[92vw]">
         <div className="bg-[#080d1a]/94 border border-slate-800 rounded-lg px-4 py-2 text-xs flex flex-wrap items-center gap-2">
           <span className="font-display font-semibold text-cyan-300">
-            NASA GMAT Hohmann Transfer · {warpSpeed.toLocaleString()}× Warp
+            {isTr
+              ? `NASA GMAT Hohmann Transferi · ${warpSpeed.toLocaleString()}× Hız`
+              : `NASA GMAT Hohmann Transfer · ${warpSpeed.toLocaleString()}× Warp`}
           </span>
           <span className="text-slate-600">·</span>
           <span className="text-slate-300">
-            Earth (1.000 AU) → {world.name} ({world.distanceLabel})
+            {isTr ? 'Dünya' : 'Earth'} (1.000 AU) → {worldName} ({world.distanceLabel})
           </span>
           <span className="text-slate-600">·</span>
           <span className="font-mono-tabular text-[11px] text-amber-300">
@@ -69,7 +82,9 @@ export function JourneyOverlay({
           <span className="text-slate-200 font-semibold">{phaseBadge}</span>
           {transitState && transitState.retroFlipFactor > 0.1 && (
             <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px]">
-              RCS 180° RETROGRADE ATTITUDE ({Math.round(transitState.retroFlipFactor * 180)}°)
+              {isTr
+                ? `RCS 180° RETROGRAD YÖNELİM (${Math.round(transitState.retroFlipFactor * 180)}°)`
+                : `RCS 180° RETROGRADE ATTITUDE (${Math.round(transitState.retroFlipFactor * 180)}°)`}
             </span>
           )}
         </div>
@@ -77,7 +92,11 @@ export function JourneyOverlay({
         {fuelEmpty && (
           <div className="bg-rose-950/95 border border-rose-500 rounded-lg px-4 py-2 text-xs font-mono-tabular text-rose-100 flex items-center gap-2 shadow-xl">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-            <span>PROPELLANT EXHAUSTED · SPACECRAFT ADRIFT IN DEEP SPACE</span>
+            <span>
+              {isTr
+                ? 'YAKIT TÜKENDİ · UZAY ARACI DERİN UZAYDA SÜRÜKLENİYOR'
+                : 'PROPELLANT EXHAUSTED · SPACECRAFT ADRIFT IN DEEP SPACE'}
+            </span>
           </div>
         )}
       </div>
@@ -87,25 +106,33 @@ export function JourneyOverlay({
         {transitState && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pb-2.5 border-b border-slate-800/90 text-[11px] font-mono-tabular">
             <div className="bg-[#050914] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-              <div className="text-[10px] text-slate-400">VIS-VIVA SPEED v(r)</div>
+              <div className="text-[10px] text-slate-400">
+                {isTr ? 'VİS-VİVA HIZI v(r)' : 'VIS-VIVA SPEED v(r)'}
+              </div>
               <div className="text-cyan-300 font-bold text-xs mt-0.5">
                 {transitState.instantVelocityKms.toFixed(2)} km/s
               </div>
             </div>
             <div className="bg-[#050914] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-              <div className="text-[10px] text-slate-400">TRUE ANOMALY θ</div>
+              <div className="text-[10px] text-slate-400">
+                {isTr ? 'GERÇEK ANOMALİ θ' : 'TRUE ANOMALY θ'}
+              </div>
               <div className="text-amber-300 font-bold text-xs mt-0.5">
                 {transitState.trueAnomalyDeg.toFixed(1)}°
               </div>
             </div>
             <div className="bg-[#050914] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-              <div className="text-[10px] text-slate-400">ORBITAL RADIUS r(θ)</div>
+              <div className="text-[10px] text-slate-400">
+                {isTr ? 'YÖRÜNGE YARIÇAPI r(θ)' : 'ORBITAL RADIUS r(θ)'}
+              </div>
               <div className="text-slate-100 font-semibold text-xs mt-0.5 truncate">
                 {radiusReadout}
               </div>
             </div>
             <div className="bg-[#050914] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-              <div className="text-[10px] text-slate-400">REMAINING ARC</div>
+              <div className="text-[10px] text-slate-400">
+                {isTr ? 'KALAN MESAFE' : 'REMAINING ARC'}
+              </div>
               <div className="text-emerald-300 font-bold text-xs mt-0.5">
                 {transitState.distanceRemainingKm > 1e6
                   ? `${(transitState.distanceRemainingKm / 1e6).toFixed(2)}M km`
@@ -113,9 +140,11 @@ export function JourneyOverlay({
               </div>
             </div>
             <div className="col-span-2 sm:col-span-1 bg-[#050914] border border-slate-800/80 rounded-lg px-2.5 py-1.5">
-              <div className="text-[10px] text-slate-400">MISSION TIME (TOF)</div>
+              <div className="text-[10px] text-slate-400">
+                {isTr ? 'GÖREV SÜRESİ (TOF)' : 'MISSION TIME (TOF)'}
+              </div>
               <div className="text-slate-200 font-bold text-xs mt-0.5">
-                {transitState.elapsedDays} / {transitState.totalDays} d
+                {transitState.elapsedDays} / {transitState.totalDays} {isTr ? 'g' : 'd'}
               </div>
             </div>
           </div>
@@ -127,12 +156,20 @@ export function JourneyOverlay({
             <div className="flex justify-between text-xs font-mono-tabular mb-1.5">
               <span className={fuelEmpty ? 'text-rose-300 font-semibold' : 'text-slate-300'}>
                 {fuelEmpty
-                  ? 'Engine Flameout — Drifting Off Trajectory'
+                  ? isTr
+                    ? 'Motor Durdu — Yörüngeden Sapılıyor'
+                    : 'Engine Flameout — Drifting Off Trajectory'
                   : progressPct < 22
-                  ? `Δv₁ Escape Burn & Booster Separation (${world.hohmannSummary.vDepartureKms} km/s)`
+                  ? isTr
+                    ? `Δv₁ Kaçış Ateşlemesi & İtici Ayrılması (${world.hohmannSummary.vDepartureKms} km/s)`
+                    : `Δv₁ Escape Burn & Booster Separation (${world.hohmannSummary.vDepartureKms} km/s)`
                   : progressPct < 72
-                  ? `Keplerian Elliptical Transfer Cruise (${warpSpeed.toLocaleString()}×)`
-                  : `Δv₂ Retrograde Capture Burn into ${world.name} Orbit (${world.orbitAltitudeKm} km)`}
+                  ? isTr
+                    ? `Kepler Eliptik Transfer Seyri (${warpSpeed.toLocaleString()}×)`
+                    : `Keplerian Elliptical Transfer Cruise (${warpSpeed.toLocaleString()}×)`
+                  : isTr
+                  ? `Δv₂ ${worldName} Yörüngesine Retrograd Yakalama (${world.orbitAltitudeKm} km)`
+                  : `Δv₂ Retrograde Capture Burn into ${worldName} Orbit (${world.orbitAltitudeKm} km)`}
               </span>
               <span className="text-cyan-300 font-semibold">{progressPct}%</span>
             </div>
@@ -149,7 +186,7 @@ export function JourneyOverlay({
             <div className="mt-2.5 flex items-center gap-3">
               <div className="flex items-center gap-1.5 text-[11px] font-mono-tabular text-slate-400 shrink-0">
                 <Fuel className={`w-3.5 h-3.5 ${fuelEmpty ? 'text-rose-400' : 'text-amber-400'}`} />
-                <span>PROPELLANT</span>
+                <span>{isTr ? 'YAKIT' : 'PROPELLANT'}</span>
               </div>
               <div className="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
                 <div
@@ -179,7 +216,7 @@ export function JourneyOverlay({
               onClick={onSkipToOrbit}
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-cyan-200 transition-colors whitespace-nowrap cursor-pointer"
             >
-              <span>Skip to Orbit</span>
+              <span>{isTr ? 'Yörüngeye Geç' : 'Skip to Orbit'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}
@@ -189,10 +226,11 @@ export function JourneyOverlay({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-800/90">
           <div className="flex items-center gap-2 text-[11px] font-mono-tabular text-slate-400">
             <FastForward className="w-3.5 h-3.5 text-amber-400" />
-            <span>TIME WARP MULTIPLIER</span>
+            <span>{isTr ? 'ZAMAN HIZI ÇARPANI' : 'TIME WARP MULTIPLIER'}</span>
             <span className="hidden md:inline text-slate-600">·</span>
             <span className="hidden md:inline-flex items-center gap-1 text-[10px] text-cyan-300">
-              <Compass className="w-3 h-3" /> GMAT Tactical Tracking Scale Active
+              <Compass className="w-3 h-3" />{' '}
+              {isTr ? 'GMAT Taktik Takip Ölçeği Aktif' : 'GMAT Tactical Tracking Scale Active'}
             </span>
           </div>
           <div className="flex items-center gap-2">

@@ -18,7 +18,7 @@ import {
   MissionScenarioId,
   SUIT_PALETTE_OPTIONS,
 } from '../data/missionData';
-import { AppLang } from './TopBar';
+import { AppLang, SUIT_PALETTE_NAMES_EN } from '../utils/i18n';
 
 interface ScenarioSelectOverlayProps {
   lang: AppLang;
@@ -43,6 +43,7 @@ export function ScenarioSelectOverlay({
   const activeSuit =
     SUIT_PALETTE_OPTIONS.find((s) => s.id === commanderConfig.suitPaletteId) ??
     SUIT_PALETTE_OPTIONS[0];
+  const activeSuitName = isTr ? activeSuit.name : SUIT_PALETTE_NAMES_EN[activeSuit.id];
 
   const scenarios: MissionScenarioId[] = ['planetary_pioneer', 'solar_storm_l1'];
 
@@ -87,7 +88,7 @@ export function ScenarioSelectOverlay({
           />
           <span className="text-slate-300 font-semibold">{activeFlag.badgeText}</span>
           <span className="text-slate-600">·</span>
-          <span className="text-cyan-300">{activeSuit.name}</span>
+          <span className="text-cyan-300">{activeSuitName}</span>
         </div>
       </div>
 
@@ -212,7 +213,9 @@ export function ScenarioSelectOverlay({
                         ? 'HANGAR & KEŞİF ÖZELLİKLERİ (SENARYO 1)'
                         : 'HANGAR & EXPLORATION MECHANICS (SCENARIO 1)'}
                     </span>
-                    <span className="text-emerald-300 font-semibold">$1,000M NASA BUDGET</span>
+                    <span className="text-emerald-300 font-semibold">
+                      {isTr ? '$1,000M NASA BÜTÇESİ' : '$1,000M NASA BUDGET'}
+                    </span>
                   </div>
 
                   {isL1 ? (

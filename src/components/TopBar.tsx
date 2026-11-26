@@ -1,4 +1,15 @@
-import { BookOpen, Eye, EyeOff, Globe, Languages, RotateCcw, Sun, Volume2, VolumeX } from 'lucide-react';
+import {
+  BookOpen,
+  Eye,
+  EyeOff,
+  Globe,
+  Languages,
+  RotateCcw,
+  Share2,
+  Sun,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { MissionScenarioId, SceneStage, WORLD_LIST, WORLDS, WorldId } from '../data/missionData';
 
 export type AppLang = 'tr' | 'en';
@@ -16,6 +27,7 @@ interface TopBarProps {
   hudHidden: boolean;
   onToggleHud: () => void;
   onOpenGuide: () => void;
+  onOpenShare: () => void;
   onResetMission: () => void;
 }
 
@@ -42,6 +54,7 @@ export function TopBar({
   hudHidden,
   onToggleHud,
   onOpenGuide,
+  onOpenShare,
   onResetMission,
 }: TopBarProps) {
   const world = WORLDS[targetWorldId];
@@ -86,10 +99,10 @@ export function TopBar({
       {/* Zone 1: Brand & Target World Switcher */}
       <div className="flex items-center gap-2.5 min-w-0 shrink-0">
         <div className="w-7 h-7 rounded-md bg-rose-600 flex items-center justify-center font-display font-bold text-xs text-white tracking-wider">
-          MF
+          AS
         </div>
         <span className="font-display font-bold text-base tracking-wide text-slate-100 whitespace-nowrap">
-          MissionForge
+          AsiSpace
         </span>
 
         {isL1 ? (
@@ -198,8 +211,18 @@ export function TopBar({
 
         <button
           type="button"
+          onClick={onOpenShare}
+          title={isTr ? 'Web bağlantısını paylaş' : 'Share web link'}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">{isTr ? 'Paylaş' : 'Share'}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={onOpenGuide}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-cyan-500/15 border border-cyan-500/40 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-cyan-500/15 border border-cyan-500/40 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">{isTr ? 'Rehber' : 'Field Guide'}</span>

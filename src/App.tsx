@@ -10,6 +10,7 @@ import { MissionFailedModal } from './components/MissionFailedModal';
 import { OrbitInsertionOverlay } from './components/OrbitInsertionOverlay';
 import { PlanetSelectOverlay } from './components/PlanetSelectOverlay';
 import { ScenarioSelectOverlay } from './components/ScenarioSelectOverlay';
+import { ShareModal } from './components/ShareModal';
 import { StartMenuOverlay } from './components/StartMenuOverlay';
 import { AppLang, TopBar } from './components/TopBar';
 import {
@@ -55,6 +56,19 @@ import {
   SurfaceTelemetry,
 } from './three/MissionWorldEngine';
 import { missionAudio } from './utils/audio';
+import {
+  getWorldCategory,
+  getWorldName,
+  getWorldTripDuration,
+  RADIATION_HAZARD_TR,
+  translateSolarLabel,
+} from './utils/i18n';
+import {
+  detectInitialLanguage,
+  parseInitialMissionParams,
+  persistLanguagePreference,
+  syncDocumentSeo,
+} from './utils/webShare';
 
 const SOLAR_LABELS: { id: string; text: string; worldId?: WorldId }[] = [
   { id: 'mercury', text: 'Mercury' },
@@ -161,14 +175,22 @@ export default function App() {
   const planetCardRef = useRef<HTMLDivElement | null>(null);
   const planetCardOpenRef = useRef<boolean>(true);
 
+  const [initialMission] = useState(parseInitialMissionParams);
   const [stage, setStage] = useState<SceneStage>('start_menu');
-  const [scenarioId, setScenarioId] = useState<MissionScenarioId>('planetary_pioneer');
+  const [scenarioId, setScenarioId] = useState<MissionScenarioId>(initialMission.scenarioId);
   const [commanderConfig, setCommanderConfig] = useState<CommanderConfig>({
     ...DEFAULT_COMMANDER_CONFIG,
   });
-  const [targetWorldId, setTargetWorldId] = useState<WorldId>('moon');
+  const [targetWorldId, setTargetWorldId] = useState<WorldId>(initialMission.targetWorldId);
   const [planetCardOpen, setPlanetCardOpen] = useState<boolean>(true);
-  const [hangarConfig, setHangarConfig] = useState<HangarConfig>({ ...DEFAULT_HANGAR_CONFIG });
+  const [hangarConfig, setHangarConfig] = useState<HangarConfig>(() =>
+    initialMission.scenarioId === 'solar_storm_l1'
+      ? { ...DEFAULT_L1_HANGAR_CONFIG }
+      : {
+          ...DEFAULT_HANGAR_CONFIG,
+          shieldTier: WORLDS[initialMission.targetWorldId].requiredShield,
+        }
+  );
   const [turntablePaused, setTurntablePaused] = useState(false);
 
   // Stage 1 Solar Ephemeris state (NASA mission-viz OrbitalPropagator)
@@ -181,7 +203,7 @@ export default function App() {
     selectedRadiusKm: 384400,
     selectedVelocityKms: 1.022,
     selectedTrueAnomalyDeg: 0,
-    selectedEarthRadiusRatio: WORLDS.moon.earthRadiusRatio,
+    selectedEarthRadiusRatio: WORLDS[initialMission.targetWorldId].earthRadiusRatio,
     sunEarthRadiusRatio: 109.3,
   });
 
@@ -193,12 +215,23 @@ export default function App() {
   const [journeyFuelPct, setJourneyFuelPct] = useState(100);
   const [journeyWarp, setJourneyWarp] = useState<JourneyWarpSpeed>(1000);
   const [journeyTransitState, setJourneyTransitState] = useState<HohmannTransitState>(() =>
-    evaluateHohmannTransitState('moon', 0)
+    evaluateHohmannTransitState(initialMission.targetWorldId, 0)
   );
   const [missionFailure, setMissionFailure] = useState<MissionFailureInfo | null>(null);
 
   // Stage 5 & 6 state (from Nasa-hackathon)
-  const [orbitTelemetry, setOrbitTelemetry] = useState<OrbitTelemetry>(INITIAL_ORBIT_TELEMETRY);
+  const [orbitTelemetry, setOrbitTelemetry] = useState<OrbitTelemetry>(() => {
+    const w = WORLDS[initialMission.targetWorldId];
+    const defaultSite = LANDING_SITES[initialMission.targetWorldId][0];
+    return {
+      ...INITIAL_ORBIT_TELEMETRY,
+      siteAngleDeg: defaultSite.angleDeg,
+      altitudeKm: w.orbitAltitudeKm,
+      orbitalVelocityKms: w.orbitMetrics.orbitalVelocityKms,
+      orbitalPeriodMin: w.orbitMetrics.orbitalPeriodMin,
+      deorbitBurnMs: w.orbitMetrics.deorbitBurnMs,
+    };
+  });
   const [surfacePhase, setSurfacePhase] = useState<SurfacePhase>('descending');
   const [surfaceTelemetry, setSurfaceTelemetry] = useState<SurfaceTelemetry>(
     INITIAL_SURFACE_TELEMETRY
@@ -212,17 +245,23 @@ export default function App() {
   const [roverNav, setRoverNav] = useState<RoverNavTelemetry>(INITIAL_ROVER_NAV);
   const [scienceState, setScienceState] = useState<ScienceMissionState>(INITIAL_SCIENCE_STATE);
 
-  const [lang, setLang] = useState<AppLang>('tr');
+  const [lang, setLang] = useState<AppLang>(detectInitialLanguage);
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [webglError, setWebglError] = useState(false);
+
+  useEffect(() => {
+    syncDocumentSeo(lang);
+  }, [lang]);
 
   const craftStats = useMemo(
     () => computeCraftStats(hangarConfig, targetWorldId, scenarioId),
     [hangarConfig, targetWorldId, scenarioId]
   );
   const activeWorld = WORLDS[targetWorldId];
+  const isTr = lang === 'tr';
 
   const setCardVisibility = useCallback((open: boolean) => {
     planetCardOpenRef.current = open;
@@ -608,7 +647,7 @@ export default function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (guideOpen || missionFailure) return;
+      if (guideOpen || shareOpen || missionFailure) return;
 
       if (e.code === 'KeyH') {
         setHudHidden((prev) => !prev);
@@ -686,6 +725,7 @@ export default function App() {
     };
   }, [
     guideOpen,
+    shareOpen,
     missionFailure,
     stage,
     orbitTelemetry.phase,
@@ -748,7 +788,11 @@ export default function App() {
         lang={lang}
         onToggleLang={() => {
           missionAudio.playClick();
-          setLang((prev) => (prev === 'tr' ? 'en' : 'tr'));
+          setLang((prev) => {
+            const next = prev === 'tr' ? 'en' : 'tr';
+            persistLanguagePreference(next);
+            return next;
+          });
         }}
         audioEnabled={audioEnabled}
         onToggleAudio={() => {
@@ -762,6 +806,10 @@ export default function App() {
           missionAudio.playClick();
           setGuideOpen(true);
         }}
+        onOpenShare={() => {
+          missionAudio.playClick();
+          setShareOpen(true);
+        }}
         onResetMission={handleResetMission}
       />
 
@@ -772,6 +820,7 @@ export default function App() {
         {/* Scene 0: Cinematic Main Menu & 3D Character / Suit Design Studio */}
         {!hudHidden && stage === 'start_menu' && (
           <StartMenuOverlay
+            lang={lang}
             commanderConfig={commanderConfig}
             targetWorldId={targetWorldId}
             onChangeFlag={(flagId: FlagId) => updateCommander({ flagId })}
@@ -821,7 +870,7 @@ export default function App() {
                 style={{ opacity: 0, left: 0, top: 0 }}
                 className="absolute px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap select-none cursor-pointer bg-[#060b16]/80 text-slate-200 data-[selected=true]:bg-cyan-950/90 data-[selected=true]:text-cyan-200 data-[selected=true]:border data-[selected=true]:border-cyan-400"
               >
-                {item.text}
+                {translateSolarLabel(item.id, item.text, isTr)}
               </button>
             ))}
 
@@ -832,7 +881,7 @@ export default function App() {
               className="absolute w-64 bg-[#070d1c]/94 border border-cyan-400/60 rounded-xl p-3.5 shadow-2xl transition-opacity duration-150"
             >
               <div className="flex items-center justify-between text-[10px] font-mono-tabular">
-                <span className="text-cyan-400">{activeWorld.category}</span>
+                <span className="text-cyan-400">{getWorldCategory(activeWorld, isTr)}</span>
                 <div className="flex items-center gap-2">
                   <span
                     className={
@@ -843,11 +892,14 @@ export default function App() {
                         : 'text-emerald-300 font-semibold'
                     }
                   >
-                    RAD: {activeWorld.radiationHazard}
+                    RAD:{' '}
+                    {isTr
+                      ? RADIATION_HAZARD_TR[activeWorld.radiationHazard]
+                      : activeWorld.radiationHazard}
                   </span>
                   <button
                     type="button"
-                    aria-label="Bilgi kutusunu kapat"
+                    aria-label={isTr ? 'Bilgi kutusunu kapat' : 'Close info card'}
                     onClick={() => {
                       missionAudio.playClick();
                       setCardVisibility(false);
@@ -860,18 +912,22 @@ export default function App() {
               </div>
 
               <div className="font-display text-base font-bold text-white mt-0.5">
-                {activeWorld.name}
+                {getWorldName(activeWorld, isTr)}
               </div>
 
               <div className="mt-2 space-y-1 text-[11px] font-mono-tabular border-t border-slate-800 pt-2">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Radius (Rp / R⊕)</span>
+                  <span className="text-slate-400">
+                    {isTr ? 'Yarıçap (Rp / R⊕)' : 'Radius (Rp / R⊕)'}
+                  </span>
                   <span className="text-amber-300 font-semibold">
                     {activeWorld.earthRadiusRatio} R⊕ ({activeWorld.meanRadiusKm.toLocaleString()} km)
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Ephemeris r(θ)</span>
+                  <span className="text-slate-400">
+                    {isTr ? 'Efemeris r(θ)' : 'Ephemeris r(θ)'}
+                  </span>
                   <span className="text-slate-100">
                     {targetWorldId === 'moon' || targetWorldId === 'earth'
                       ? activeWorld.distanceLabel
@@ -879,23 +935,31 @@ export default function App() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Vis-Viva Speed v(θ)</span>
+                  <span className="text-slate-400">
+                    {isTr ? 'Vis-Viva Hızı v(θ)' : 'Vis-Viva Speed v(θ)'}
+                  </span>
                   <span className="text-cyan-300 font-semibold">
                     {solarTelemetry.selectedVelocityKms.toFixed(2)} km/s (θ={solarTelemetry.selectedTrueAnomalyDeg}°)
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Trip Duration</span>
-                  <span className="text-slate-100">{activeWorld.tripDuration}</span>
+                  <span className="text-slate-400">
+                    {isTr ? 'Uçuş Süresi' : 'Trip Duration'}
+                  </span>
+                  <span className="text-slate-100">
+                    {getWorldTripDuration(activeWorld, isTr)}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Gravity</span>
+                  <span className="text-slate-400">{isTr ? 'Yerçekimi' : 'Gravity'}</span>
                   <span className="text-amber-300">
                     {activeWorld.gravity} m/s² ({activeWorld.earthG} g)
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Hohmann Δv / Fuel</span>
+                  <span className="text-slate-400">
+                    {isTr ? 'Hohmann Δv / Yakıt' : 'Hohmann Δv / Fuel'}
+                  </span>
                   <span className="text-cyan-300">
                     {activeWorld.transferDeltaVKms} km/s · {(activeWorld.requiredFuelKg / 1000).toFixed(0)}t
                   </span>
@@ -907,7 +971,7 @@ export default function App() {
                 onClick={() => switchStage('hangar')}
                 className="mt-2.5 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white cursor-pointer"
               >
-                <span>Enter Hangar</span>
+                <span>{isTr ? 'Hangara Gir' : 'Enter Hangar'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -918,10 +982,12 @@ export default function App() {
           <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#060911] p-6 text-center">
             <div className="max-w-md bg-[#0b1222] border border-slate-800 rounded-xl p-6">
               <h2 className="font-display text-lg font-bold text-white">
-                3D Graphics Context Unavailable
+                {isTr ? '3B Grafik Bağlamı Kullanılamıyor' : '3D Graphics Context Unavailable'}
               </h2>
               <p className="text-xs text-slate-400 mt-2">
-                WebGL rendering was interrupted. Reload the page to reinitialize MissionForge.
+                {isTr
+                  ? "WebGL işleme kesintiye uğradı. AsiSpace'i yeniden başlatmak için sayfayı yenileyin."
+                  : 'WebGL rendering was interrupted. Reload the page to reinitialize AsiSpace.'}
               </p>
             </div>
           </div>
@@ -929,6 +995,7 @@ export default function App() {
 
         {!hudHidden && stage === 'planet_select' && (
           <PlanetSelectOverlay
+            lang={lang}
             targetWorldId={targetWorldId}
             solarTelemetry={solarTelemetry}
             onSelectWorld={handleSelectWorld}
@@ -947,6 +1014,7 @@ export default function App() {
         {/* Scene 2: Hangar (from Nasa-hackathon-2-3-4) */}
         {!hudHidden && stage === 'hangar' && (
           <HangarOverlay
+            lang={lang}
             scenarioId={scenarioId}
             targetWorldId={targetWorldId}
             config={hangarConfig}
@@ -970,6 +1038,7 @@ export default function App() {
         {/* Scene 3: Launch Pad (from Nasa-hackathon-2-3-4) */}
         {!hudHidden && stage === 'launch_pad' && (
           <LaunchOverlay
+            lang={lang}
             targetWorldId={targetWorldId}
             stats={craftStats}
             telemetry={launchTelemetry}
@@ -983,6 +1052,7 @@ export default function App() {
         {/* Scene 4: Interplanetary Journey (from Nasa-hackathon-2-3-4 + NASA GMAT Hohmann/Vis-Viva) */}
         {!hudHidden && stage === 'journey' && (
           <JourneyOverlay
+            lang={lang}
             targetWorldId={targetWorldId}
             progressPct={journeyProgress}
             fuelPct={journeyFuelPct}
@@ -1110,6 +1180,7 @@ export default function App() {
       </main>
 
       <MissionFailedModal
+        lang={lang}
         failure={missionFailure}
         onReturnToHangar={() => switchStage('hangar')}
         onRetryStage={() => {
@@ -1126,7 +1197,15 @@ export default function App() {
         }}
       />
 
-      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <GuideModal lang={lang} open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      <ShareModal
+        open={shareOpen}
+        lang={lang}
+        scenarioId={scenarioId}
+        targetWorldId={targetWorldId}
+        onClose={() => setShareOpen(false)}
+      />
     </div>
   );
 }

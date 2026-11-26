@@ -34,7 +34,17 @@ import {
   SurfaceCameraMode,
   SurfaceTelemetry,
 } from '../three/MissionWorldEngine';
-import { AppLang } from './TopBar';
+import {
+  AppLang,
+  getWorldCategory,
+  getWorldFinalSummary,
+  getWorldName,
+  RADIATION_HAZARD_TR,
+  translateManeuverLabel,
+  translateObstacleNotice,
+  translateRoverSystemLog,
+  translateSpectrometerSummary,
+} from '../utils/i18n';
 
 interface FinalVisualOverlayProps {
   lang: AppLang;
@@ -133,6 +143,7 @@ export function FinalVisualOverlay({
 }: FinalVisualOverlayProps) {
   const world = WORLDS[targetWorldId];
   const isTr = lang === 'tr';
+  const worldName = getWorldName(world, isTr);
 
   const surfaceSteps: { id: SurfacePhase; label: string }[] = [
     { id: 'descending', label: isTr ? '1. Alçalma' : '1. Descent' },
@@ -450,7 +461,7 @@ export function FinalVisualOverlay({
 
           {surfacePhase === 'rover_active' && roverNav.obstacleNotice && (
             <div className="px-3 py-1.5 rounded-lg bg-[#1c1408]/95 border border-amber-500/60 text-xs font-mono-tabular text-amber-200">
-              {roverNav.obstacleNotice}
+              {translateObstacleNotice(roverNav.obstacleNotice, isTr)}
             </div>
           )}
         </div>
@@ -680,7 +691,7 @@ export function FinalVisualOverlay({
                   )}
                 </div>
                 <div className="text-emerald-300 leading-snug">
-                  {scienceState.spectrometerSummary}
+                  {translateSpectrometerSummary(scienceState.spectrometerSummary, isTr)}
                 </div>
 
                 {/* Live 400-900nm Spectral Wavelength Curve */}
@@ -822,7 +833,7 @@ export function FinalVisualOverlay({
 
               {/* System Log (stat-log) */}
               <div className="text-[11px] font-mono-tabular text-slate-300 bg-slate-950/70 border border-slate-800/80 rounded px-2.5 py-1.5 truncate">
-                {scienceState.systemLog}
+                {translateRoverSystemLog(scienceState.systemLog, isTr)}
               </div>
 
               {/* Autonomous Mission & Instrument Action Buttons */}
@@ -906,7 +917,7 @@ export function FinalVisualOverlay({
                         : 'AUTONOMOUS SURFACE MISSION COMPLETE'}
                     </div>
                     <h3 className="font-display text-lg font-bold text-white">
-                      {world.name} · NASA Curiosity (MSL){' '}
+                      {worldName} · NASA Curiosity (MSL){' '}
                       {isTr ? 'Analiz Raporu' : 'Science Report'}
                     </h3>
                   </div>
@@ -922,8 +933,8 @@ export function FinalVisualOverlay({
 
               <p className="text-xs text-slate-300 leading-relaxed">
                 {isTr
-                  ? `${world.name} yüzeyindeki ${scienceState.totalTargets} ana jeolojik hedef NASA Curiosity (MSL) Rover tarafından lazer spektrometre ile analiz edilerek kayıt altına alındı.`
-                  : `All ${scienceState.totalTargets} primary geological targets on ${world.name} have been analyzed and logged by NASA Curiosity (MSL) ChemCam/APXS spectroscopy.`}
+                  ? `${worldName} yüzeyindeki ${scienceState.totalTargets} ana jeolojik hedef NASA Curiosity (MSL) Rover tarafından lazer spektrometre ile analiz edilerek kayıt altına alındı.`
+                  : `All ${scienceState.totalTargets} primary geological targets on ${worldName} have been analyzed and logged by NASA Curiosity (MSL) ChemCam/APXS spectroscopy.`}
               </p>
 
               <div className="max-h-52 overflow-y-auto mission-scroll space-y-2 pr-1">
@@ -971,11 +982,12 @@ export function FinalVisualOverlay({
         <div className="max-w-lg w-full sm:w-auto bg-[#080d19]/94 border border-slate-800 rounded-xl p-4 space-y-2 shadow-2xl">
           <div className="flex items-center justify-between gap-3">
             <div className="text-[11px] font-mono-tabular text-cyan-400">
-              {world.category} ·{' '}
+              {getWorldCategory(world, isTr)} ·{' '}
               {world.id === 'jupiter'
                 ? `EUROPA ${world.surfaceGravity} m/s²`
                 : `${world.surfaceGravity} m/s² ${isTr ? 'YERÇEKİMİ' : 'GRAVITY'}`}{' '}
-              · {world.radiationHazard} {isTr ? 'RADYASYON' : 'RADIATION'}
+              · {isTr ? RADIATION_HAZARD_TR[world.radiationHazard] : world.radiationHazard}{' '}
+              {isTr ? 'RADYASYON' : 'RADIATION'}
             </div>
             <button
               type="button"
@@ -992,10 +1004,10 @@ export function FinalVisualOverlay({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold text-white">{world.name}</h2>
+            <h2 className="font-display text-lg font-bold text-white">{worldName}</h2>
             {surfacePhase === 'descending' && (
               <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[10px] font-mono-tabular font-bold text-amber-200">
-                {surfaceTelemetry.maneuverLabel}
+                {translateManeuverLabel(surfaceTelemetry.maneuverLabel, isTr)}
               </span>
             )}
           </div>
@@ -1037,7 +1049,11 @@ export function FinalVisualOverlay({
                         {isTr ? 'MACH SAYISI' : 'MACH NUMBER'}
                       </span>
                       <span className="text-slate-100 font-bold">
-                        {world.hasAtmosphere ? `M ${surfaceTelemetry.mach.toFixed(2)}` : 'VACUUM'}
+                        {world.hasAtmosphere
+                          ? `M ${surfaceTelemetry.mach.toFixed(2)}`
+                          : isTr
+                          ? 'VAKUM'
+                          : 'VACUUM'}
                       </span>
                     </div>
                     <div className="col-span-2">
@@ -1047,6 +1063,8 @@ export function FinalVisualOverlay({
                       <span className="text-cyan-200 font-bold">
                         {world.hasAtmosphere
                           ? `${surfaceTelemetry.dynamicPressureKpa.toFixed(2)} kPa`
+                          : isTr
+                          ? '0.00 kPa (Vakum)'
                           : '0.00 kPa (Vacuum)'}
                       </span>
                     </div>
@@ -1176,8 +1194,8 @@ export function FinalVisualOverlay({
                     : 'NASA Curiosity (MSL) rover rolling down the deployment ramp with 6-wheel Rocker-Bogie suspension and rear MMRTG nuclear source.')}
                 {surfacePhase === 'rover_active' &&
                   (isTr
-                    ? `${world.name} yüzey keşfi aktif. [ASİ TELEMETRİ] panelinden "Görev Başlat" ile 4 hedefi otonom toplayın, zemine tıklayın veya WASD ile sürün (${stats.totalMassKg.toLocaleString()} kg).`
-                    : `${world.finalSummary} Click "Start Mission" in [ASI TELEMETRY] for full autonomous multi-target sample collection, click any terrain/rock point, or drive with WASD (${stats.totalMassKg.toLocaleString()} kg).`)}
+                    ? `${getWorldFinalSummary(world, true)} [ASİ TELEMETRİ] panelinden "Görev Başlat" ile 4 hedefi otonom toplayın, zemine tıklayın veya WASD ile sürün (${stats.totalMassKg.toLocaleString()} kg).`
+                    : `${getWorldFinalSummary(world, false)} Click "Start Mission" in [ASI TELEMETRY] for full autonomous multi-target sample collection, click any terrain/rock point, or drive with WASD (${stats.totalMassKg.toLocaleString()} kg).`)}
               </p>
             </>
           )}
